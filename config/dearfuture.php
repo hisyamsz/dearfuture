@@ -45,7 +45,7 @@ return [
     | Letter Photo Uploads & Cloudinary Storage
     |--------------------------------------------------------------------------
     |
-    | Up to 3 optional photos per letter with a 2 MB combined total budget.
+    | Up to 3 optional photos per letter with a 10 MB combined total budget.
     | When Cloudinary credentials are present, assets are uploaded as private
     | authenticated objects; when absent in local dev/testing, they fall back
     | to Laravel's private local disk.
@@ -53,7 +53,7 @@ return [
     */
     'photos' => [
         'max_count' => (int) env('DEARFUTURE_PHOTO_MAX_COUNT', 3),
-        'max_total_bytes' => (int) env('DEARFUTURE_PHOTO_MAX_TOTAL_BYTES', 2 * 1024 * 1024),
+        'max_total_bytes' => (int) env('DEARFUTURE_PHOTO_MAX_TOTAL_BYTES', 10 * 1024 * 1024),
         'max_caption_length' => 160,
         'allowed_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
         'cloudinary' => [

@@ -25,7 +25,7 @@
         'useSecretPhrase' => (bool) old('use_secret_phrase', false),
         'secretHint' => old('secret_phrase_hint', ''),
         'photoMaxCount' => $photoMaxCount ?? 3,
-        'photoMaxTotalBytes' => $photoMaxTotalBytes ?? (2 * 1024 * 1024),
+        'photoMaxTotalBytes' => $photoMaxTotalBytes ?? (10 * 1024 * 1024),
     ];
 @endphp
 

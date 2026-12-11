@@ -7,7 +7,7 @@
     <div class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p class="text-sm text-[#4C4B48] leading-relaxed">
-                Slip up to 3 photos into your letter (JPG, PNG, or WebP, 2 MB total). They stay sealed until arrival day and appear as a stacked photocard collage.
+                Slip up to 3 photos into your letter (JPG, PNG, or WebP, 10 MB total). They stay sealed until arrival day and appear as a stacked photocard collage.
             </p>
             <button
                 type="button"

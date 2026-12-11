@@ -13,7 +13,7 @@ export function letterComposer(config) {
     const initialReflection = config.reflectionAnswer || '';
     const initialUseSecret = Boolean(config.useSecretPhrase);
     const maxPhotos = Number(config.photoMaxCount) || 3;
-    const maxTotalBytes = Number(config.photoMaxTotalBytes) || (2 * 1024 * 1024);
+    const maxTotalBytes = Number(config.photoMaxTotalBytes) || (10 * 1024 * 1024);
     let nextPhotoId = 1;
 
     return {

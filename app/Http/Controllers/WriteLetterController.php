@@ -43,7 +43,7 @@ class WriteLetterController extends Controller
             'surpriseWindows' => $this->scheduling->surpriseWindowOptions(),
             'reflectionPrompts' => $this->scheduling->reflectionPrompts(),
             'photoMaxCount' => (int) config('dearfuture.photos.max_count', 3),
-            'photoMaxTotalBytes' => (int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024),
+            'photoMaxTotalBytes' => (int) config('dearfuture.photos.max_total_bytes', 10 * 1024 * 1024),
         ]);
     }
 

@@ -154,15 +154,15 @@ class LetterPhotoUploadTest extends TestCase
             ],
         ])->assertSessionHasErrors('photos');
 
-        // 2 photos exceeding 2 MB combined rejected (each ~1.15 MB individually valid, combined > 2 MB)
-        $largeOne = $this->createSizedPngFile('large-one.png', 1_200_000);
-        $largeTwo = $this->createSizedPngFile('large-two.png', 1_200_000);
+        // 2 photos exceeding 10 MB combined rejected (each ~5.5 MB individually valid, combined > 10 MB)
+        $largeOne = $this->createSizedPngFile('large-one.png', 5_500_000);
+        $largeTwo = $this->createSizedPngFile('large-two.png', 5_500_000);
 
         $this->post('/write', [
             ...$basePayload,
             'photos' => [$largeOne, $largeTwo],
         ])->assertSessionHasErrors([
-            'photos' => 'Your photos together must be 2 MB or smaller.',
+            'photos' => 'Your photos together must be 10 MB or smaller.',
         ]);
 
         // Non-image format rejected

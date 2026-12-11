@@ -33,7 +33,7 @@ class StoreLetterRequest extends FormRequest
         $isExactDate = $this->input('schedule_mode') === 'exact';
         $usesSecretPhrase = $this->boolean('use_secret_phrase');
         $maxPhotos = (int) config('dearfuture.photos.max_count', 3);
-        $maxTotalKb = (int) ceil(((int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024)) / 1024);
+        $maxTotalKb = (int) ceil(((int) config('dearfuture.photos.max_total_bytes', 10 * 1024 * 1024)) / 1024);
         $maxCaption = (int) config('dearfuture.photos.max_caption_length', 160);
 
         return [
@@ -77,7 +77,7 @@ class StoreLetterRequest extends FormRequest
     public function messages(): array
     {
         $maxCount = (int) config('dearfuture.photos.max_count', 3);
-        $maxMb = rtrim(rtrim(number_format(((int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024)) / (1024 * 1024), 2), '0'), '.');
+        $maxMb = rtrim(rtrim(number_format(((int) config('dearfuture.photos.max_total_bytes', 10 * 1024 * 1024)) / (1024 * 1024), 2), '0'), '.');
 
         return [
             'sender_email.required' => 'Please enter your email address so we can send your confirmation link.',
@@ -216,7 +216,7 @@ class StoreLetterRequest extends FormRequest
             return;
         }
 
-        $maxTotalBytes = (int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024);
+        $maxTotalBytes = (int) config('dearfuture.photos.max_total_bytes', 10 * 1024 * 1024);
         $totalBytes = 0;
 
         foreach ($photos as $photo) {
@@ -291,7 +291,7 @@ class StoreLetterRequest extends FormRequest
         array $ivs,
     ): void {
         // Allow small AES-GCM auth tag headroom per photo while capping plaintext photos at the configured limit.
-        $maxEncryptedTotal = (int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024) + (count($lockedPhotos) * 512);
+        $maxEncryptedTotal = (int) config('dearfuture.photos.max_total_bytes', 10 * 1024 * 1024) + (count($lockedPhotos) * 512);
         $totalBytes = 0;
 
         foreach ($lockedPhotos as $index => $blob) {
@@ -311,7 +311,7 @@ class StoreLetterRequest extends FormRequest
 
     private function photoTotalLimitMessage(): string
     {
-        $maxMb = rtrim(rtrim(number_format(((int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024)) / (1024 * 1024), 2), '0'), '.');
+        $maxMb = rtrim(rtrim(number_format(((int) config('dearfuture.photos.max_total_bytes', 10 * 1024 * 1024)) / (1024 * 1024), 2), '0'), '.');
 
         return "Your photos together must be {$maxMb} MB or smaller.";
     }
