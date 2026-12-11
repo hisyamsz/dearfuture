@@ -20,23 +20,23 @@
 
     <h1
         data-thesis
-        style="position:absolute; left:4.40%; top:19.84%; width:51.4%; margin:0; font-family:'Pochaevsk', Georgia, serif; font-size:3.82cqi; line-height:1.15; letter-spacing:-0.015em; font-weight:400; color:#0B192F; z-index:10;"
+        style="position:absolute; left:4.40%; top:9.5%; width:51.4%; margin:0; font-family:'Pochaevsk', Georgia, serif; font-size:3.82cqi; line-height:1.15; letter-spacing:-0.015em; font-weight:400; color:#0B192F; z-index:10;"
     >Words kept still until the day<br>they are meant to arrive.</h1>
 
     <p
-        style="position:absolute; left:4.40%; top:37.2%; width:40.2%; margin:0; font-family:'Actor', sans-serif; font-size:1.37cqi; line-height:1.48; font-weight:400; color:#4C4B48; z-index:10;"
+        style="position:absolute; left:4.40%; top:27.0%; width:40.2%; margin:0; font-family:'Actor', sans-serif; font-size:1.37cqi; line-height:1.48; font-weight:400; color:#4C4B48; z-index:10;"
     >Write a private letter to your future self or someone you love.<br>No account needed. Nobody can open it before delivery day.</p>
 
     <a
         href="{{ route('write') }}"
         data-primary-action
-        style="position:absolute; left:4.74%; top:46.30%; width:11.47%; height:6.08%; display:inline-flex; align-items:center; justify-content:center; background:#081838; color:#F6F6F5; border-radius:7px; text-decoration:none; font-family:'Actor', sans-serif; font-size:1.25cqi; letter-spacing:0.01em; z-index:10;"
+        style="position:absolute; left:4.74%; top:36.5%; width:11.47%; height:6.08%; display:inline-flex; align-items:center; justify-content:center; background:#081838; color:#F6F6F5; border-radius:7px; text-decoration:none; font-family:'Actor', sans-serif; font-size:1.25cqi; letter-spacing:0.01em; z-index:10;"
         class="hover:bg-[#122852] transition-colors"
     >Write a letter</a>
 
     <a
         href="#sample-preview"
-        style="position:absolute; left:17.29%; top:46.30%; width:15.96%; height:6.08%; display:inline-flex; align-items:center; justify-content:center; background:rgba(248, 248, 240, 0.84); color:#142238; border:1.25px solid #4F5765; border-radius:7px; text-decoration:none; font-family:'Actor', sans-serif; font-size:1.25cqi; letter-spacing:0.01em; z-index:10;"
+        style="position:absolute; left:17.29%; top:36.5%; width:15.96%; height:6.08%; display:inline-flex; align-items:center; justify-content:center; background:rgba(248, 248, 240, 0.84); color:#142238; border:1.25px solid #4F5765; border-radius:7px; text-decoration:none; font-family:'Actor', sans-serif; font-size:1.25cqi; letter-spacing:0.01em; z-index:10;"
         class="hover:bg-[#EFECE0] transition-colors"
     >Read a sample letter</a>
 
@@ -77,7 +77,7 @@
 
     <x-layout.mobile-header :sticky="false" />
 
-    <div class="relative z-10 px-5 pt-10 pb-8">
+    <div class="relative z-10 px-5 pt-5 pb-8">
         <h1 class="font-serif text-[2.15rem] leading-[1.15] tracking-[-0.015em] text-[#0B192F] max-w-[16ch]">
             Words kept still until the day they are meant to arrive.
         </h1>
