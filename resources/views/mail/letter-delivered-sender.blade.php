@@ -18,6 +18,6 @@
     <x-mail.primary-button :url="$openUrl" label="Open your sealed letter" />
 
     <p style="margin:0;font-size:14px;color:#6E685F;">
-        Keep this private link to revisit or print your letter, or delete it forever whenever you wish.
+        Keep this private link to revisit or save your letter as an image, or delete it forever whenever you wish.
     </p>
 </x-mail.envelope-shell>

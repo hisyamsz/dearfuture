@@ -10,6 +10,7 @@ use App\Services\LetterLifecycleService;
 use App\Services\PreviewLetterStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class OpenLetterController extends Controller
@@ -65,10 +66,26 @@ class OpenLetterController extends Controller
             403,
         );
 
-        $link->letter->delete();
+        $this->lifecycle->deleteLetterWithPhotos($link->letter);
 
         return redirect()
             ->route('open.deleted')
             ->with('status_deleted', 'Your letter and all of its private links have been permanently deleted.');
+    }
+
+    public function photo(string $code, string $photo): Response
+    {
+        $link = $this->accessLinks->resolveValidLinkOrAbort($code, [
+            AccessLinkRole::SenderOpen,
+            AccessLinkRole::RecipientOpen,
+        ]);
+
+        $asset = $this->lifecycle->downloadUnlockedPhoto($link, $photo);
+
+        return response($asset['bytes'], 200, [
+            'Content-Type' => $asset['mime_type'],
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

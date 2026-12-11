@@ -10,7 +10,7 @@
 ])
 
 <section x-show="!deleted && state === 'opened'" x-cloak>
-    <x-open.print-bar :themes="$themes" :show-theme-switcher="false" />
+    <x-open.action-bar :themes="$themes" :show-theme-switcher="false" />
 
     @if (! empty($senderIdentity))
         <div class="mb-5 rounded-lg border border-[#DDD9C8] bg-[#FAF9F1] px-5 py-3 text-sm text-[#4C4B48]">
@@ -30,6 +30,13 @@
                 class="df-letter-prose mt-8 space-y-5 font-serif text-[19px] leading-[1.86] max-w-[64ch]"
                 x-html="decryptedLetter?.body || ''"
             ></div>
+
+            <x-stationery.stacked-photo-collage
+                photos-expr="activePhotos()"
+                theme-expr="paperTheme"
+                variant="reading"
+                :interactive="true"
+            />
 
             <x-stationery.snapshot-block
                 theme-expr="paperTheme"
@@ -51,6 +58,13 @@
             <div class="df-letter-prose mt-8 space-y-5 font-serif text-[19px] leading-[1.86] max-w-[64ch]">
                 {!! $openedLetter['bodyHtml'] !!}
             </div>
+
+            <x-stationery.stacked-photo-collage
+                photos-expr="activePhotos()"
+                theme-expr="paperTheme"
+                variant="reading"
+                :interactive="true"
+            />
 
             @if ($openedLetter['mood'] !== '' || $openedLetter['answer'] !== '')
                 <x-stationery.snapshot-block

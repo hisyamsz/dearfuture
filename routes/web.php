@@ -37,6 +37,7 @@ Route::post('/verify-email/{code}/confirm', [VerifySenderEmailController::class,
 
 Route::get('/manage/canceled', [ManageLetterController::class, 'canceled'])->name('manage.canceled');
 Route::get('/manage/{code}', [ManageLetterController::class, 'show'])->name('manage');
+Route::get('/manage/{code}/countdown', [ManageLetterController::class, 'countdown'])->name('manage.countdown');
 Route::post('/manage/{code}/recipient', [ManageLetterController::class, 'updateRecipient'])
     ->middleware('throttle:dearfuture-actions')
     ->name('manage.recipient');
@@ -51,6 +52,9 @@ Route::get('/open/deleted', [OpenLetterController::class, 'deleted'])->name('ope
 Route::get('/open/{code}', [OpenLetterController::class, 'show'])
     ->middleware('throttle:dearfuture-open')
     ->name('open');
+Route::get('/open/{code}/photos/{photo}', [OpenLetterController::class, 'photo'])
+    ->middleware('throttle:dearfuture-open')
+    ->name('open.photo');
 Route::post('/open/{code}/delete', [OpenLetterController::class, 'destroy'])
     ->middleware('throttle:dearfuture-actions')
     ->name('open.delete');

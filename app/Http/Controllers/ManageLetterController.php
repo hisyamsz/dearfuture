@@ -30,6 +30,18 @@ class ManageLetterController extends Controller
         ]);
     }
 
+    public function countdown(string $code): View|RedirectResponse
+    {
+        $link = $this->accessLinks->resolveValidLinkOrAbort($code, [AccessLinkRole::Manage], excludeSecretContent: true);
+        abort_unless($link->letter !== null && $this->policy->manage($link), 403);
+
+        if ($link->letter->isReadyToOpen()) {
+            return redirect()->route('manage', ['code' => $code]);
+        }
+
+        return view('open', $this->lifecycle->buildCountdownViewData($link->letter));
+    }
+
     public function canceled(): View
     {
         return view('manage', [
@@ -83,7 +95,7 @@ class ManageLetterController extends Controller
         $link = $this->accessLinks->resolveValidLinkOrAbort($code, [AccessLinkRole::Manage], excludeSecretContent: true);
         abort_unless($link->letter !== null && $this->policy->mutateScheduled($link), 403);
 
-        $link->letter->delete();
+        $this->lifecycle->deleteLetterWithPhotos($link->letter);
 
         return redirect()
             ->route('manage.canceled')

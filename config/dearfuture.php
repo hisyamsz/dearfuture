@@ -39,4 +39,28 @@ return [
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Letter Photo Uploads & Cloudinary Storage
+    |--------------------------------------------------------------------------
+    |
+    | Up to 3 optional photos per letter with a 2 MB combined total budget.
+    | When Cloudinary credentials are present, assets are uploaded as private
+    | authenticated objects; when absent in local dev/testing, they fall back
+    | to Laravel's private local disk.
+    |
+    */
+    'photos' => [
+        'max_count' => (int) env('DEARFUTURE_PHOTO_MAX_COUNT', 3),
+        'max_total_bytes' => (int) env('DEARFUTURE_PHOTO_MAX_TOTAL_BYTES', 2 * 1024 * 1024),
+        'max_caption_length' => 160,
+        'allowed_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
+        'cloudinary' => [
+            'cloud_name' => trim((string) env('CLOUDINARY_CLOUD_NAME', '')),
+            'api_key' => trim((string) env('CLOUDINARY_API_KEY', '')),
+            'api_secret' => trim((string) env('CLOUDINARY_API_SECRET', '')),
+            'folder' => trim((string) env('CLOUDINARY_FOLDER', 'dearfuture/letters'), '/'),
+        ],
+    ],
 ];

@@ -215,6 +215,12 @@ class PublicRoutesAndUiConsistencyTest extends TestCase
         $this->get("/manage/{$manageCode}")
             ->assertStatus(200)
             ->assertSee('updated@example.com')
+            ->assertSee('View sealed countdown')
+            ->assertDontSee('Hello future Maya');
+
+        $this->get("/manage/{$manageCode}/countdown")
+            ->assertStatus(200)
+            ->assertSee('This letter is still sealed')
             ->assertDontSee('Hello future Maya');
 
         $this->post("/manage/{$manageCode}/sender", [

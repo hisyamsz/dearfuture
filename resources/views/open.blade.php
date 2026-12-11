@@ -8,9 +8,14 @@
     $openerConfig = [
         'state' => $state,
         'theme' => $theme->value,
+        'themes' => $themes,
         'role' => $role,
         'deliverAtIso' => $deliverAtIso,
         'lockedBundle' => $sealedBundle ?? null,
+        'photos' => $letterPhotos ?? [],
+        'lockedPhotos' => $lockedPhotos ?? [],
+        'senderIdentity' => $senderIdentity ?? null,
+        'exportSource' => $exportSource ?? null,
     ];
 
     $previewLinks = [
@@ -46,6 +51,14 @@
         </x-ui.empty-state>
     </div>
 
+    <p
+        x-show="photoLoadError"
+        x-cloak
+        x-text="photoLoadError"
+        role="status"
+        class="no-print mb-5 rounded-lg bg-[#FBF4E9] border border-[#DFC9A6] px-4 py-3 text-sm text-[#543F24]"
+    ></p>
+
     @if ($state === 'countdown')
         <x-open.countdown-display mode="countdown" />
     @elseif ($state === 'surprise')
@@ -58,7 +71,7 @@
         @endif
 
         <section x-show="!deleted && state === 'opened'" x-cloak>
-            <x-open.print-bar :themes="$themes" />
+            <x-open.action-bar :themes="$themes" />
 
             <x-stationery.letter-sheet
                 theme-expr="paperTheme"
@@ -99,10 +112,7 @@
                     <a href="{{ route('report', ['code' => $code]) }}" class="hover:text-[#0B192F] underline">Report a concern</a>
                 </div>
 
-                <x-ui.confirm-delete
-                    open-expr="confirmDelete"
-                    confirm-click="deleted = true"
-                />
+                <x-ui.confirm-delete open-expr="confirmDelete" confirm-click="deleted = true" />
             </div>
         </section>
     @elseif ($isEligibleForUnlock && ! $isSampleView)
@@ -126,5 +136,7 @@
             :report-url="$reportUrl"
         />
     @endif
+
+    <x-open.photo-lightbox />
 </div>
 @endsection

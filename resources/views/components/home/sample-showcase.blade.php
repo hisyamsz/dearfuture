@@ -74,7 +74,7 @@
             </div>
 
             <p class="text-sm text-[#6A6A63] leading-relaxed">
-                Delivered letters stay open at their private link so you can read them again or save a PDF copy.
+                Delivered letters stay open at their private link so you can read them again or save a copy as an image.
             </p>
         </div>
     </div>

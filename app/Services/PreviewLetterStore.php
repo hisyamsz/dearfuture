@@ -39,6 +39,7 @@ class PreviewLetterStore
         };
 
         $isEligibleForUnlock = in_array($state, ['ready', 'secret_phrase'], true);
+        $sampleLetter = $isEligibleForUnlock ? $this->sampleOpenedLetter() : null;
 
         return [
             'isSample' => true,
@@ -51,10 +52,34 @@ class PreviewLetterStore
                 ? now()->addYears(2)->addMonths(4)->addDays(11)->toIso8601String()
                 : null,
             'isEligibleForUnlock' => $isEligibleForUnlock,
-            'sampleLetter' => $isEligibleForUnlock ? $this->sampleOpenedLetter() : null,
+            'sampleLetter' => $sampleLetter,
+            'exportSource' => $sampleLetter !== null ? $this->buildSampleExportSource($sampleLetter) : null,
             'phraseHint' => $state === 'secret_phrase'
                 ? 'What the balcony smelled like right before dusk'
                 : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $sampleLetter
+     * @return array<string, string>
+     */
+    private function buildSampleExportSource(array $sampleLetter): array
+    {
+        $bodyHtml = collect($sampleLetter['paragraphs'])
+            ->map(static fn (string $paragraph): string => '<p>'.e($paragraph).'</p>')
+            ->implode('')
+            .'<blockquote>"'.e($sampleLetter['quote']).'"</blockquote>'
+            .'<p>'.e($sampleLetter['afterQuote']).'</p>'
+            .'<p>'.e($sampleLetter['closing']).'<br>'.e($sampleLetter['signoff']).'</p>';
+
+        return [
+            'title' => $sampleLetter['title'],
+            'meta' => $sampleLetter['meta'],
+            'bodyHtml' => $bodyHtml,
+            'mood' => $sampleLetter['mood'],
+            'prompt' => $sampleLetter['prompt'],
+            'answer' => $sampleLetter['answer'],
         ];
     }
 

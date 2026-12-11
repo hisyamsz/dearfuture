@@ -18,6 +18,13 @@
             </p>
         </div>
 
+        <x-stationery.stacked-photo-collage
+            photos-expr="previewPhotos()"
+            theme-expr="paperTheme"
+            variant="preview"
+            :interactive="false"
+        />
+
         <x-slot:footer>
             <div
                 class="mt-6 pt-4 border-t text-xs flex flex-wrap items-center justify-between gap-2"

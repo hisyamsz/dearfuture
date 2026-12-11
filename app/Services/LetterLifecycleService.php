@@ -7,13 +7,19 @@ use App\Enums\DeliveryPartyStatus;
 use App\Enums\EncryptionMode;
 use App\Enums\LetterStatus;
 use App\Enums\PaperTheme;
+use App\Enums\PhotoResourceType;
+use App\Enums\PhotoStorageDriver;
 use App\Enums\RecipientMode;
+use App\Jobs\DeleteLetterPhotosJob;
 use App\Jobs\SendManageLinkEmailJob;
 use App\Jobs\SendSenderEmailChangeJob;
 use App\Jobs\SendVerificationEmailJob;
 use App\Models\Letter;
 use App\Models\LetterAccessLink;
+use App\Models\LetterPhoto;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class LetterLifecycleService
 {
@@ -23,26 +29,88 @@ class LetterLifecycleService
         private readonly EmailPrivacyService $emailPrivacy,
         private readonly LetterSchedulingService $scheduling,
         private readonly AbuseGuardService $abuseGuard,
+        private readonly CloudinaryPhotoStorageService $photoStorage,
     ) {}
 
     /**
      * @param  array<string, mixed>  $validated
+     * @param  list<UploadedFile>  $standardPhotos
+     * @param  list<UploadedFile>  $lockedPhotos
      */
-    public function createPendingLetter(array $validated): Letter
-    {
+    public function createPendingLetter(
+        array $validated,
+        array $standardPhotos = [],
+        array $lockedPhotos = [],
+    ): Letter {
         $isSomeoneElse = $validated['recipient_mode'] === RecipientMode::SomeoneElse->value;
+        $usesSecretPhrase = (bool) ($validated['use_secret_phrase'] ?? false);
         $senderEmail = strtolower(trim((string) $validated['sender_email']));
         $recipientEmail = $isSomeoneElse
             ? strtolower(trim((string) $validated['recipient_email']))
             : $senderEmail;
 
         $attributes = $this->buildLetterAttributes($validated, $senderEmail, $recipientEmail, $isSomeoneElse);
+        $uploadedPhotos = $this->uploadPhotosForSubmission($validated, $usesSecretPhrase, $standardPhotos, $lockedPhotos);
 
-        $letter = DB::transaction(static fn (): Letter => Letter::query()->create($attributes));
+        try {
+            $letter = DB::transaction(static function () use ($attributes, $uploadedPhotos): Letter {
+                $letter = Letter::query()->create($attributes);
+
+                foreach ($uploadedPhotos as $photoRecord) {
+                    $letter->photos()->create($photoRecord);
+                }
+
+                return $letter;
+            });
+        } catch (Throwable $exception) {
+            $this->rollbackUploadedPhotos($uploadedPhotos);
+            throw $exception;
+        }
 
         SendVerificationEmailJob::dispatch($letter->id);
 
         return $letter;
+    }
+
+    public function deleteLetterWithPhotos(Letter $letter): void
+    {
+        $assets = $letter->photos()
+            ->get()
+            ->map(static fn (LetterPhoto $photo): array => $photo->toStorageDescriptor())
+            ->all();
+
+        DB::transaction(static function () use ($letter): void {
+            $letter->delete();
+        });
+
+        if ($assets !== []) {
+            DeleteLetterPhotosJob::dispatch($assets);
+        }
+    }
+
+    /**
+     * Serve raw bytes for a single letter photo only after the letter's arrival timestamp.
+     *
+     * @return array{bytes: string, mime_type: string}
+     */
+    public function downloadUnlockedPhoto(LetterAccessLink $link, string $photoToken): array
+    {
+        $letter = $link->letter;
+        abort_if($letter === null, 404);
+        abort_unless($letter->isReadyToOpen(), 403);
+
+        $photo = LetterPhoto::query()
+            ->where('letter_id', $letter->id)
+            ->where('public_token', $photoToken)
+            ->first();
+
+        abort_if($photo === null, 404);
+
+        try {
+            return $this->photoStorage->downloadPhotoBytes($photo);
+        } catch (Throwable) {
+            abort(404);
+        }
     }
 
     /**
@@ -239,6 +307,25 @@ class LetterLifecycleService
     }
 
     /**
+     * Pre-delivery countdown view data for the sender's /manage/{code}/countdown route.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildCountdownViewData(Letter $letter): array
+    {
+        $isSomeoneElse = $letter->recipient_mode === RecipientMode::SomeoneElse;
+
+        return $this->buildPreDeliveryOpenData([
+            'isSample' => false,
+            'code' => '',
+            'theme' => $letter->paper_theme,
+            'role' => $isSomeoneElse ? 'sender' : 'self',
+            'greeting' => $this->resolveGreeting(false, $isSomeoneElse, $letter->sender_name, $letter->recipient_name),
+            'themes' => PaperTheme::options(),
+        ], $letter);
+    }
+
+    /**
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
@@ -369,6 +456,9 @@ class LetterLifecycleService
             'isEligibleForUnlock' => false,
             'openedLetter' => null,
             'sealedBundle' => null,
+            'exportSource' => null,
+            'letterPhotos' => [],
+            'lockedPhotos' => [],
             'phraseHint' => null,
             'senderIdentity' => null,
             'canDelete' => false,
@@ -393,14 +483,27 @@ class LetterLifecycleService
         $senderEmail = $this->encryption->decryptEmail($letter->sender_email_encrypted);
         $isSecretPhrase = $letter->encryption_mode === EncryptionMode::SecretPhrase;
         $content = $this->resolveUnlockedContent($letter, $isSecretPhrase);
+        $photoData = $this->resolveUnlockedPhotos($letter, $code, $isSecretPhrase);
+
+        $openedLetter = $content['openedLetter'];
 
         return [
             ...$base,
             'state' => $isSecretPhrase ? 'secret_phrase' : 'ready',
             'deliverAtIso' => null,
             'isEligibleForUnlock' => true,
-            'openedLetter' => $content['openedLetter'],
+            'openedLetter' => $openedLetter,
             'sealedBundle' => $content['sealedBundle'],
+            'exportSource' => $openedLetter !== null ? [
+                'title' => $openedLetter['title'] ?: 'A letter from the past',
+                'meta' => 'Written '.$openedLetter['writtenDate'].' · Arrived '.$openedLetter['arrivedDate'],
+                'bodyHtml' => $openedLetter['bodyHtml'],
+                'mood' => $openedLetter['mood'],
+                'prompt' => $openedLetter['prompt'],
+                'answer' => $openedLetter['answer'],
+            ] : null,
+            'letterPhotos' => $photoData['letterPhotos'],
+            'lockedPhotos' => $photoData['lockedPhotos'],
             'phraseHint' => $isSecretPhrase ? $letter->secret_phrase_hint : null,
             'senderIdentity' => $isSomeoneElse ? [
                 'name' => $letter->sender_name ?: $senderEmail,
@@ -443,6 +546,112 @@ class LetterLifecycleService
                 'arrivedDate' => $letter->deliver_at_utc?->copy()->setTimezone($letter->timezone)->format('M j, Y')
                     ?? now($letter->timezone)->format('M j, Y'),
             ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  list<UploadedFile>  $standardPhotos
+     * @param  list<UploadedFile>  $lockedPhotos
+     * @return list<array<string, mixed>>
+     */
+    private function uploadPhotosForSubmission(
+        array $validated,
+        bool $usesSecretPhrase,
+        array $standardPhotos,
+        array $lockedPhotos,
+    ): array {
+        $files = $usesSecretPhrase ? $lockedPhotos : $standardPhotos;
+        if ($files === []) {
+            return [];
+        }
+
+        $captions = array_values((array) ($validated['photo_captions'] ?? []));
+        $lockedIvs = array_values((array) ($validated['locked_photo_ivs'] ?? []));
+        $uploaded = [];
+
+        try {
+            foreach ($files as $index => $file) {
+                $stored = $usesSecretPhrase
+                    ? $this->photoStorage->uploadEncryptedBlob($file)
+                    : $this->photoStorage->uploadStandardPhoto($file);
+
+                $uploaded[] = [
+                    ...$stored,
+                    'public_token' => bin2hex(random_bytes(16)),
+                    'sort_order' => $index,
+                    'is_client_encrypted' => $usesSecretPhrase,
+                    'crypto_iv' => $usesSecretPhrase ? (string) ($lockedIvs[$index] ?? '') : null,
+                    'caption_encrypted' => $usesSecretPhrase
+                        ? null
+                        : $this->encryption->encryptPhotoCaption((string) ($captions[$index] ?? '')),
+                ];
+            }
+        } catch (Throwable $exception) {
+            $this->rollbackUploadedPhotos($uploaded);
+            throw $exception;
+        }
+
+        return $uploaded;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $uploadedPhotos
+     */
+    private function rollbackUploadedPhotos(array $uploadedPhotos): void
+    {
+        foreach ($uploadedPhotos as $photo) {
+            try {
+                $driver = $photo['storage_driver'] instanceof PhotoStorageDriver
+                    ? $photo['storage_driver']->value
+                    : (string) $photo['storage_driver'];
+                $resourceType = $photo['storage_resource_type'] instanceof PhotoResourceType
+                    ? $photo['storage_resource_type']->value
+                    : (string) $photo['storage_resource_type'];
+
+                $this->photoStorage->deleteAsset(
+                    driver: $driver,
+                    publicId: (string) $photo['storage_public_id'],
+                    resourceType: $resourceType,
+                );
+            } catch (Throwable) {
+                // Best-effort rollback so original failure bubbles cleanly to caller.
+            }
+        }
+    }
+
+    /**
+     * @return array{
+     *     letterPhotos: list<array{url: string, caption: string}>,
+     *     lockedPhotos: list<array{url: string, iv: string}>
+     * }
+     */
+    private function resolveUnlockedPhotos(Letter $letter, string $code, bool $isSecretPhrase): array
+    {
+        $photos = $letter->photos()->get();
+        if ($photos->isEmpty()) {
+            return [
+                'letterPhotos' => [],
+                'lockedPhotos' => [],
+            ];
+        }
+
+        if ($isSecretPhrase) {
+            return [
+                'letterPhotos' => [],
+                'lockedPhotos' => $photos->map(static fn (LetterPhoto $photo): array => [
+                    'url' => route('open.photo', ['code' => $code, 'photo' => $photo->public_token]),
+                    'iv' => (string) $photo->crypto_iv,
+                ])->values()->all(),
+            ];
+        }
+
+        return [
+            'lockedPhotos' => [],
+            'letterPhotos' => $photos->map(fn (LetterPhoto $photo): array => [
+                'url' => route('open.photo', ['code' => $code, 'photo' => $photo->public_token]),
+                'caption' => $this->encryption->decryptPhotoCaption($photo->caption_encrypted),
+            ])->values()->all(),
         ];
     }
 

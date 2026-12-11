@@ -46,4 +46,12 @@
     <p class="text-sm text-[#5C5C54] leading-relaxed">
         {{ $footerNote }}
     </p>
+
+    @if ($status === 'scheduled')
+        <div class="pt-1">
+            <x-ui.button :href="route('manage.countdown', ['code' => $letter['code']])" variant="secondary" size="sm">
+                View sealed countdown
+            </x-ui.button>
+        </div>
+    @endif
 </section>

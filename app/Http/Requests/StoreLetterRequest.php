@@ -6,11 +6,13 @@ use App\Enums\LetterMood;
 use App\Enums\PaperTheme;
 use App\Enums\RecipientMode;
 use App\Services\AbuseGuardService;
+use App\Services\CloudinaryPhotoStorageService;
 use App\Services\HtmlSanitizerService;
 use App\Services\LetterEncryptionService;
 use App\Services\LetterSchedulingService;
 use App\Services\SystemSettingsService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use InvalidArgumentException;
@@ -30,6 +32,9 @@ class StoreLetterRequest extends FormRequest
         $isSomeoneElse = $this->input('recipient_mode') === RecipientMode::SomeoneElse->value;
         $isExactDate = $this->input('schedule_mode') === 'exact';
         $usesSecretPhrase = $this->boolean('use_secret_phrase');
+        $maxPhotos = (int) config('dearfuture.photos.max_count', 3);
+        $maxTotalKb = (int) ceil(((int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024)) / 1024);
+        $maxCaption = (int) config('dearfuture.photos.max_caption_length', 160);
 
         return [
             'sender_email' => ['required', 'email:rfc'],
@@ -42,6 +47,14 @@ class StoreLetterRequest extends FormRequest
             'locked_body' => [$usesSecretPhrase ? 'required' : 'nullable', 'string', 'max:60000'],
             'locked_salt' => [$usesSecretPhrase ? 'required' : 'nullable', 'string', 'max:64'],
             'locked_iv' => [$usesSecretPhrase ? 'required' : 'nullable', 'string', 'max:64'],
+            'photos' => ['nullable', 'array', "max:{$maxPhotos}"],
+            'photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', "max:{$maxTotalKb}"],
+            'photo_captions' => ['nullable', 'array', "max:{$maxPhotos}"],
+            'photo_captions.*' => ['nullable', 'string', "max:{$maxCaption}"],
+            'locked_photos' => ['nullable', 'array', "max:{$maxPhotos}"],
+            'locked_photos.*' => ['file', 'max:'.($maxTotalKb + 16)],
+            'locked_photo_ivs' => ['nullable', 'array', "max:{$maxPhotos}"],
+            'locked_photo_ivs.*' => ['nullable', 'string', 'max:64'],
             'paper_theme' => ['required', Rule::enum(PaperTheme::class)],
             'schedule_mode' => ['required', 'in:exact,surprise'],
             'deliver_date' => [$isExactDate ? 'required' : 'nullable', 'date_format:Y-m-d'],
@@ -63,6 +76,9 @@ class StoreLetterRequest extends FormRequest
      */
     public function messages(): array
     {
+        $maxCount = (int) config('dearfuture.photos.max_count', 3);
+        $maxMb = rtrim(rtrim(number_format(((int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024)) / (1024 * 1024), 2), '0'), '.');
+
         return [
             'sender_email.required' => 'Please enter your email address so we can send your confirmation link.',
             'sender_email.email' => 'That does not look like a valid email address.',
@@ -77,6 +93,16 @@ class StoreLetterRequest extends FormRequest
             'surprise_window.in' => 'Please choose a valid surprise delivery window.',
             'delivery_hour.regex' => 'Please pick a valid arrival hour.',
             'timezone.timezone' => 'Please choose a valid timezone.',
+            'photos.max' => "You can add up to {$maxCount} photos per letter.",
+            'photos.*.file' => 'Please choose valid photo files to add to your letter.',
+            'photos.*.mimes' => 'Please choose JPG, PNG, or WebP photos only.',
+            'photos.*.mimetypes' => 'Please choose JPG, PNG, or WebP photos only.',
+            'photos.*.max' => "Your photos together must be {$maxMb} MB or smaller.",
+            'photo_captions.max' => "You can add up to {$maxCount} photo captions per letter.",
+            'photo_captions.*.max' => 'Each photo caption must be 160 characters or fewer.',
+            'locked_photos.max' => "You can add up to {$maxCount} photos per letter.",
+            'locked_photos.*.file' => 'Please lock your photos again before sending.',
+            'locked_photos.*.max' => "Your photos together must be {$maxMb} MB or smaller.",
         ];
     }
 
@@ -109,6 +135,7 @@ class StoreLetterRequest extends FormRequest
                 }
 
                 $this->validateZeroKnowledgeOrPlainBody($validator, $encryption, $sanitizer);
+                $this->validateLetterPhotos($validator, $encryption);
                 $this->validateEmailEligibility($validator, $abuseGuard);
                 $this->validateScheduleBounds($validator, $scheduling);
             },
@@ -167,6 +194,126 @@ class StoreLetterRequest extends FormRequest
         if (trim(strip_tags($sanitized)) === '') {
             $validator->errors()->add('letter_body', 'Write a few words before sealing your letter.');
         }
+    }
+
+    private function validateLetterPhotos(
+        Validator $validator,
+        LetterEncryptionService $encryption,
+    ): void {
+        if ($this->boolean('use_secret_phrase')) {
+            $this->validateLockedLetterPhotos($validator, $encryption);
+
+            return;
+        }
+
+        $this->validateStandardLetterPhotos($validator);
+    }
+
+    private function validateStandardLetterPhotos(Validator $validator): void
+    {
+        $photos = CloudinaryPhotoStorageService::normalizeUploadedFiles($this->file('photos'));
+        if ($photos === []) {
+            return;
+        }
+
+        $maxTotalBytes = (int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024);
+        $totalBytes = 0;
+
+        foreach ($photos as $photo) {
+            if (! $photo->isValid()) {
+                $validator->errors()->add('photos', 'One of your photos could not be uploaded. Please choose it again.');
+
+                return;
+            }
+
+            if (@getimagesize((string) $photo->getRealPath()) === false) {
+                $validator->errors()->add('photos', 'Please choose valid JPG, PNG, or WebP photos only.');
+
+                return;
+            }
+
+            $totalBytes += (int) $photo->getSize();
+        }
+
+        if ($totalBytes > $maxTotalBytes) {
+            $validator->errors()->add('photos', $this->photoTotalLimitMessage());
+        }
+    }
+
+    private function validateLockedLetterPhotos(
+        Validator $validator,
+        LetterEncryptionService $encryption,
+    ): void {
+        if ($this->hasPlaintextPhotosOrCaptions()) {
+            $validator->errors()->add(
+                'photos',
+                'When a secret phrase is enabled, your photos must be locked in your browser before sending.'
+            );
+
+            return;
+        }
+
+        $lockedPhotos = CloudinaryPhotoStorageService::normalizeUploadedFiles($this->file('locked_photos'));
+        $ivs = array_values((array) $this->input('locked_photo_ivs', []));
+        if ($lockedPhotos === [] && $ivs === []) {
+            return;
+        }
+
+        if (count($lockedPhotos) !== count($ivs)) {
+            $validator->errors()->add('photos', 'Please lock your photos with your secret phrase again before sending.');
+
+            return;
+        }
+
+        $this->validateLockedPhotoBlobs($validator, $encryption, $lockedPhotos, $ivs);
+    }
+
+    private function hasPlaintextPhotosOrCaptions(): bool
+    {
+        if (CloudinaryPhotoStorageService::normalizeUploadedFiles($this->file('photos')) !== []) {
+            return true;
+        }
+
+        return array_filter(
+            (array) $this->input('photo_captions', []),
+            static fn (mixed $value): bool => trim((string) $value) !== ''
+        ) !== [];
+    }
+
+    /**
+     * @param  list<UploadedFile>  $lockedPhotos
+     * @param  list<mixed>  $ivs
+     */
+    private function validateLockedPhotoBlobs(
+        Validator $validator,
+        LetterEncryptionService $encryption,
+        array $lockedPhotos,
+        array $ivs,
+    ): void {
+        // Allow small AES-GCM auth tag headroom per photo while capping plaintext photos at the configured limit.
+        $maxEncryptedTotal = (int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024) + (count($lockedPhotos) * 512);
+        $totalBytes = 0;
+
+        foreach ($lockedPhotos as $index => $blob) {
+            if (! $blob->isValid() || (int) $blob->getSize() <= 16 || ! $encryption->isValidBase64Bytes((string) ($ivs[$index] ?? ''), 12)) {
+                $validator->errors()->add('photos', 'Please lock your photos with your secret phrase again before sending.');
+
+                return;
+            }
+
+            $totalBytes += (int) $blob->getSize();
+        }
+
+        if ($totalBytes > $maxEncryptedTotal) {
+            $validator->errors()->add('photos', $this->photoTotalLimitMessage());
+        }
+    }
+
+    private function photoTotalLimitMessage(): string
+    {
+        $maxMb = rtrim(rtrim(number_format(((int) config('dearfuture.photos.max_total_bytes', 2 * 1024 * 1024)) / (1024 * 1024), 2), '0'), '.');
+
+        return "Your photos together must be {$maxMb} MB or smaller.";
     }
 
     private function validateEmailEligibility(Validator $validator, AbuseGuardService $abuseGuard): void

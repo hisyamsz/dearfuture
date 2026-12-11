@@ -66,6 +66,25 @@ class LetterEncryptionService
         return Crypt::decryptString($encryptedEmail);
     }
 
+    public function encryptPhotoCaption(?string $caption): ?string
+    {
+        $trimmed = trim((string) $caption);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        return Crypt::encryptString($trimmed);
+    }
+
+    public function decryptPhotoCaption(?string $encryptedCaption): string
+    {
+        if ($encryptedCaption === null || $encryptedCaption === '') {
+            return '';
+        }
+
+        return Crypt::decryptString($encryptedCaption);
+    }
+
     public function isValidBase64Bytes(string $encoded, int $expectedBytes): bool
     {
         $decoded = base64_decode($encoded, true);

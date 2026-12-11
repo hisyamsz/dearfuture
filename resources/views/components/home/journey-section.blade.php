@@ -37,7 +37,7 @@
                 <div class="col-span-10">
                     <h3 class="font-serif text-xl text-[#0B192F]">Break the wax seal on arrival day</h3>
                     <p class="mt-2 text-[15.5px] text-[#4C4B48] leading-relaxed">
-                        On the scheduled morning, we email a sealed envelope with your personal letter link. Break the wax seal on screen, read your letter on the paper you chose, and print or save a PDF copy.
+                        On the scheduled morning, we email a sealed envelope with your personal letter link. Break the wax seal on screen, read your letter on the paper you chose, and save a copy as an image.
                     </p>
                 </div>
             </li>

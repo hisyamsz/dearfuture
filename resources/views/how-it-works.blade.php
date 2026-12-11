@@ -34,7 +34,7 @@
     <section class="space-y-4 pt-6 border-t border-[#DFDFD7]">
         <h2 class="font-serif text-2xl text-[#0B192F]">3. Open the wax seal on arrival day</h2>
         <p class="text-[16px] text-[#4C4B48] leading-[1.8] max-w-[65ch]">
-            On the scheduled morning, we send a sealed-envelope email with your personal letter link. We never include your letter text inside the email. Open the link to break the wax seal, enter your secret phrase if you set one, read on your chosen paper, and print or save a PDF copy.
+            On the scheduled morning, we send a sealed-envelope email with your personal letter link. We never include your letter text inside the email. Open the link to break the wax seal, enter your secret phrase if you set one, read on your chosen paper, and save your letter as an image (PNG, JPG, or WebP).
         </p>
     </section>
 

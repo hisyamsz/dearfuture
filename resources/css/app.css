@@ -337,6 +337,17 @@ body.df-admin-world {
     animation: df-seal-break 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Tactile Polaroid / photocard stack frames */
+.df-photocard-frame {
+    box-shadow: 0 12px 30px rgba(14, 25, 44, 0.14), 0 2px 6px rgba(14, 25, 44, 0.08);
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
+    will-change: transform;
+}
+
+.df-photocard-frame:hover {
+    box-shadow: 0 18px 38px rgba(14, 25, 44, 0.2), 0 4px 10px rgba(14, 25, 44, 0.1);
+}
+
 /* Print / Save as PDF clean letter styling */
 @media print {
     .no-print {

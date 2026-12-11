@@ -143,6 +143,11 @@ class Letter extends Model
         return $this->hasMany(AbuseReport::class);
     }
 
+    public function photos(): HasMany
+    {
+        return $this->hasMany(LetterPhoto::class)->orderBy('sort_order');
+    }
+
     public function isReadyToOpen(): bool
     {
         if ($this->deliver_at_utc === null) {

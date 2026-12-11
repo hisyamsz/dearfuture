@@ -15,13 +15,13 @@ Admins log in through a dedicated admin page to monitor delivery queues, view ag
 - Let any sender schedule an encrypted future letter without creating an account.
 - Protect letter privacy through server-side encryption by default and optional client-side encryption with a secret phrase.
 - Block email spam and anonymous harassment through mandatory sender email verification, a minimum 1-day delivery delay, rate limits, bot checks, and recipient opt-out links.
-- Deliver every letter on a dedicated web page with a wax-seal opening animation, selectable paper styling, and print or PDF export.
+- Deliver every letter on a dedicated web page with a wax-seal opening animation, selectable paper styling, optional keepsake photos in a stacked photocard collage, and PNG, JPG, or WebP image download.
 - Keep the admin panel 100 percent blind to letter content while giving admins full control over delivery retries and abuse prevention.
 
 ### Non-goals for v1
 
 - Public sender accounts, login pages, or account-based drafts.
-- File, image, video, or voice note attachments.
+- Video, audio, or arbitrary document attachments (optional keepsake photos up to 3 images / 2 MB combined are supported).
 - Read receipts or notifications when a recipient opens a letter.
 - A public wall or gallery of shared letters.
 - Reading or editing letter content after the sender seals the letter.
@@ -32,7 +32,7 @@ Admins log in through a dedicated admin page to monitor delivery queues, view ag
 
 **Sender.** A sender writes a letter to themselves or to another person, confirms their email address, receives a private manage link before delivery, and receives a personal link to open the letter on the delivery date.
 
-**Recipient.** A recipient receives an email with a personal link on the delivery date, opens the letter on DearFuture, prints or saves a PDF copy, and can opt out of future letters or report abuse.
+**Recipient.** A recipient receives an email with a personal link on the delivery date, opens the letter on DearFuture, views any attached keepsake photos in a stacked photocard collage, saves the letter as a PNG, JPG, or WebP image, and can opt out of future letters or report abuse.
 
 **Admin.** An admin logs in at the configured admin URL to view delivery metrics, retry failed email jobs, block abusive email addresses or domains, review abuse reports, update system limits, and inspect admin audit logs. An admin has no access to letter contents.
 
@@ -84,6 +84,7 @@ Optional inputs placed inside collapsible sections to keep the main form focused
 - **Letter title.** The sender can add a short heading such as "To me on my 30th birthday".
 - **Paper style.** The sender picks Classic Ivory, Midnight Ink, Botanical Sage, or Vintage Postcard. Classic Ivory is the default.
 - **Today's snapshot.** The sender can pick 1 mood from Hopeful, Grateful, Restless, Reflective, Joyful, or Determined, and answer 1 optional rotating reflection prompt such as "What is one thing you hope you never forget about today?".
+- **Add photos.** The sender can optionally attach up to 3 photos (`JPG`, `PNG`, or `WebP`) with a combined total size limit of 2 MB and an optional short caption per photo. Standard letter photos upload to Cloudinary as private authenticated assets; secret-phrase letter photos are encrypted in the browser with AES-GCM before uploading as private authenticated raw blobs.
 - **Add a secret phrase.** A toggle enables client-side locking and reveals a secret phrase input, an optional hint input, and a mandatory confirmation checkbox stating that nobody can recover a lost secret phrase.
 
 ### Scheduling, timezones, and Surprise Date
@@ -111,7 +112,7 @@ DearFuture emails a private link to `/manage/{code}` right after verification. T
 - The sender cannot read, preview, or edit the letter title, body, mood, or reflection answer after sealing.
 - The sender can change the recipient email address before delivery.
 - The sender can change their own sender email address before delivery. DearFuture emails a confirmation link to the new sender address and replaces the stored address only after confirmation.
-- The sender can cancel and delete the letter at any time before delivery. Cancellation removes the letter row, encrypted data, and all access links from MySQL.
+- The sender can cancel and delete the letter at any time before delivery. Cancellation removes the letter row, encrypted data, all access links from MySQL, and dispatches queued cleanup to delete any attached `letter_photos` assets from Cloudinary.
 
 ### Delivery and opening a letter
 
@@ -121,8 +122,8 @@ DearFuture emails a private link to `/manage/{code}` right after verification. T
 - Opening `/open/{code}` tailors the greeting to the link holder, such as "A letter from your past self", "A letter for you from Alex", or "Your letter to Maya has arrived".
 - Opening `/open/{code}` before the scheduled delivery timestamp shows a sealed envelope and a live countdown. Surprise Date letters omit the countdown and state that the letter stays sealed until a surprise day ahead.
 - On or after the scheduled delivery timestamp, the page displays an interactive wax-seal opening animation. If the letter uses a secret phrase, the page shows the optional hint and prompts the reader to enter the phrase so the browser can decrypt the letter.
-- After opening, the page renders the letter in the chosen paper theme alongside Today's snapshot and a Print or Save as PDF button.
-- Delivered letters stay open at their links with no expiration date so readers can return and save copies. The sender link includes a "Delete this letter forever" button with a confirmation dialog that deletes the letter row and all access links from MySQL.
+- After opening, the page renders the letter in the chosen paper theme alongside any attached photos as an interactive Stacked Photo Collage, Today's snapshot, and a Save as image control (PNG, JPG, or WebP).
+- Delivered letters stay open at their links with no expiration date so readers can return and save copies. The sender link includes a "Delete this letter forever" button with a confirmation dialog that deletes the letter row and all access links from MySQL and dispatches queued cleanup to delete any attached `letter_photos` assets from Cloudinary.
 
 ### Recipient opt-out and abuse reporting
 
@@ -150,8 +151,8 @@ DearFuture offers two encryption modes so standard letters unlock on schedule wi
 
 ### Data retention and deletion
 
-- An hourly scheduled command deletes `pending_verification` letters older than 24 hours.
-- Canceling a scheduled letter or clicking "Delete this letter forever" deletes the letter row and its associated access links from MySQL.
+- An hourly scheduled command deletes `pending_verification` letters older than 24 hours and dispatches queued cleanup for any attached `letter_photos` assets on Cloudinary.
+- Canceling a scheduled letter or clicking "Delete this letter forever" deletes the letter row and its associated access links from MySQL and removes attached `letter_photos` assets from Cloudinary.
 - Audit logs record admin actions using masked email strings and never store letter content.
 
 ## Edge cases and failure handling
@@ -203,7 +204,9 @@ The admin layer enforces content blindness in code.
 | `/write` | Single-column letter editor with live paper preview and collapsible optional controls |
 | `/verify/{code}` | Confirms sender email ownership and seals the letter |
 | `/manage/{code}` | Shows status, updates sender or recipient email, or deletes a sealed letter before delivery |
-| `/open/{code}` | Displays the sealed countdown, wax-seal reveal, secret phrase prompt, letter reader, Print or Save as PDF, and sender delete |
+| `/manage/{code}/countdown` | Displays the pre-delivery sealed countdown (or hidden-date notice for Surprise Date) for the sender without revealing letter contents |
+| `/open/{code}` | Displays the sealed countdown, wax-seal reveal, secret phrase prompt, letter reader, Stacked Photo Collage, Save as image (PNG/JPG/WebP), and sender delete |
+| `/open/{code}/photos/{photo}` | Time-locked photo streaming endpoint serving authenticated Cloudinary (or local private) photo bytes only after `deliver_at_utc` |
 | `/preferences/{code}` | Confirms recipient opt-out from future DearFuture emails |
 | `/report/{code}` | Submits a recipient abuse report without exposing letter content |
 | `/how-it-works` | Plain-English guide to writing, sealing, and opening a letter |
@@ -243,6 +246,7 @@ The admin layer enforces content blindness in code.
 | Table | Purpose and privacy notes |
 | --- | --- |
 | `letters` | Stores opaque `reference_code`, `encryption_mode`, encrypted content payload, `crypto_salt`, `crypto_iv`, optional `secret_phrase_hint`, `paper_theme`, `is_surprise_date`, `surprise_range_label`, `sender_name`, `recipient_name`, encrypted sender and recipient emails, deterministic HMAC email hashes for lookup, `timezone`, `deliver_at_utc`, `status`, and timestamps |
+| `letter_photos` | Stores opaque `public_token`, `sort_order`, private Cloudinary (or local fallback) storage pointers (`storage_driver`, `storage_public_id`, `storage_resource_type`, `storage_format`), `mime_type`, `size_bytes`, `is_client_encrypted`, per-photo `crypto_iv`, and server-encrypted captions for standard letters; never queried or rendered by Admin routes |
 | `letter_access_links` | Stores hashed access codes for verification, manage, recipient open, sender open, opt-out, and report actions alongside link role, expiration timestamp, and revocation state |
 | `blocked_emails` | Stores hashed email addresses or blocked domains, reason, and creating admin ID |
 | `opt_out_emails` | Stores hashed email addresses of recipients who declined future letters and opt-out timestamps |
