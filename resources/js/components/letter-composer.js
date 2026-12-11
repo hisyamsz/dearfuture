@@ -144,7 +144,7 @@ export function letterComposer(config) {
             return this.photos.map((item) => ({ url: item.previewUrl, caption: item.caption || '' }));
         },
 
-        tryAppendPhotoFile(file, runningTotal) {
+        async tryAppendPhotoFile(file, runningTotal) {
             if (this.photos.length >= this.maxPhotos) {
                 return { error: `You can add up to ${this.maxPhotos} photos per letter.`, addedBytes: 0 };
             }
@@ -158,19 +158,32 @@ export function letterComposer(config) {
                 return { error: `Your photos together must be ${this.formatBytes(this.maxTotalBytes)} or smaller.`, addedBytes: 0 };
             }
 
+            // Snapshot bytes into memory on selection so OS/cloud sync or mobile temp URIs
+            // cannot trigger ERR_UPLOAD_FILE_CHANGED when the user submits minutes later.
+            let snapshot = file;
+            try {
+                const bytes = await file.arrayBuffer();
+                snapshot = new File([bytes], file.name, {
+                    type: file.type,
+                    lastModified: file.lastModified,
+                });
+            } catch {
+                return { error: 'One of your photos could not be read. Please choose it again.', addedBytes: 0 };
+            }
+
             this.photos.push({
                 id: nextPhotoId++,
-                file,
-                name: file.name,
-                size: file.size,
+                file: snapshot,
+                name: snapshot.name,
+                size: snapshot.size,
                 caption: '',
-                previewUrl: URL.createObjectURL(file),
+                previewUrl: URL.createObjectURL(snapshot),
             });
 
-            return { error: null, addedBytes: file.size };
+            return { error: null, addedBytes: snapshot.size };
         },
 
-        addPhotos(event) {
+        async addPhotos(event) {
             this.photoError = '';
             const incoming = Array.from(event?.target?.files || []);
             if (event?.target) {
@@ -182,7 +195,7 @@ export function letterComposer(config) {
 
             let runningTotal = this.totalPhotoBytes();
             for (const file of incoming) {
-                const outcome = this.tryAppendPhotoFile(file, runningTotal);
+                const outcome = await this.tryAppendPhotoFile(file, runningTotal);
                 runningTotal += outcome.addedBytes;
                 if (outcome.error && !this.photoError) {
                     this.photoError = outcome.error;
