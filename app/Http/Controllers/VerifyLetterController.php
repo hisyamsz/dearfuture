@@ -2,28 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\PreviewLetterStore;
+use App\Services\LetterLifecycleService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class VerifyLetterController extends Controller
 {
     public function __construct(
-        private readonly PreviewLetterStore $previewStore,
+        private readonly LetterLifecycleService $lifecycle,
     ) {}
 
-    public function show(Request $request, string $code): View
+    public function show(string $code): View
     {
-        $letter = $this->previewStore->findForVerify($code, $request->query('state'));
-
-        return view('verify', ['letter' => $letter]);
+        return view('verify', [
+            'letter' => $this->lifecycle->buildVerifyViewData($code),
+        ]);
     }
 
     public function confirm(string $code): RedirectResponse
     {
-        $this->previewStore->markAsScheduled($code);
+        $this->lifecycle->confirmVerification($code);
 
-        return redirect()->route('verify', ['code' => $code, 'state' => 'sealed']);
+        return redirect()->route('verify', ['code' => $code]);
     }
 }

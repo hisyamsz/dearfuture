@@ -152,7 +152,19 @@ export function letterComposer(config) {
                 this.$refs.lockedBody.value = locked.sealedBody;
                 this.$refs.lockedSalt.value = locked.salt;
                 this.$refs.lockedIv.value = locked.iv;
-                this.$refs.plainBodyInput.value = '';
+
+                // Zero-knowledge guarantee: strip all plaintext content fields before HTTP submission
+                this.letterTitle = '';
+                this.letterBody = '';
+                this.mood = '';
+                this.reflectionAnswer = '';
+                ['letter_title', 'letter_body', 'mood', 'reflection_prompt', 'reflection_answer'].forEach((fieldName) => {
+                    const field = this.$refs.form.elements.namedItem(fieldName);
+                    if (field && 'value' in field) {
+                        field.value = '';
+                    }
+                });
+
                 this.$refs.form.submit();
             } catch {
                 this.locking = false;

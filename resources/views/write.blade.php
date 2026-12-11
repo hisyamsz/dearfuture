@@ -28,13 +28,20 @@
 @endphp
 
 <div class="max-w-6xl mx-auto" x-data="letterComposer(@js($composerConfig))">
+    @if ($maintenanceMode ?? false)
+        <section class="max-w-2xl rounded-xl bg-[#FAF9F1] border border-[#DDD9C8] p-8 sm:p-12 space-y-5">
+            <h1 class="font-serif text-2xl sm:text-3xl text-[#0B192F]">Writing is paused for a short moment</h1>
+            <p class="text-[16px] text-[#4C4B48] leading-relaxed">
+                DearFuture is taking a brief pause for upkeep. Already-sealed letters remain safe and will arrive on schedule. Please check back soon to write a new letter.
+            </p>
+        </section>
+    @else
     <div class="mb-10 max-w-2xl">
         <h1 class="font-serif text-3xl sm:text-[2.6rem] leading-[1.15] text-[#0B192F]">Write a letter</h1>
         <p class="mt-3 text-[16px] text-[#4C4B48] leading-relaxed">
             Take your time. Once you confirm your email, your letter stays sealed and unread until the day you choose.
         </p>
     </div>
-
     @if ($errors->any())
         <x-ui.alert variant="error" title="Please check a few details before sealing your letter:" class="mb-8">
             <ul class="list-disc pl-5 space-y-1">
@@ -54,8 +61,9 @@
             class="xl:col-span-7 space-y-8"
         >
             @csrf
-            {{-- Local anti-spam honeypot fallback when Turnstile keys are absent --}}
+            {{-- Local anti-spam honeypot & timing check when Turnstile keys are absent --}}
             <input type="text" name="website_url" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+            <input type="hidden" name="form_started_at" value="{{ $formStartedAt ?? '' }}">
             <input type="hidden" name="locked_body" x-ref="lockedBody">
             <input type="hidden" name="locked_salt" x-ref="lockedSalt">
             <input type="hidden" name="locked_iv" x-ref="lockedIv">
@@ -131,6 +139,11 @@
                 <x-write.secret-phrase-panel />
             </div>
 
+            @if (! empty($turnstileSiteKey))
+                <div class="cf-turnstile" data-sitekey="{{ $turnstileSiteKey }}"></div>
+                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            @endif
+
             <div class="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p class="text-xs text-[#6E6E66] max-w-sm leading-relaxed">
                     We will email a confirmation link to your address. Your letter seals once you click that link.
@@ -143,5 +156,6 @@
 
         <x-write.live-preview />
     </div>
+    @endif
 </div>
 @endsection

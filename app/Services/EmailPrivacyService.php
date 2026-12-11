@@ -29,4 +29,16 @@ class EmailPrivacyService
 
         return hash_hmac('sha256', $normalized, $pepper);
     }
+
+    public function extractDomain(string $email): ?string
+    {
+        $normalized = strtolower(trim($email));
+        $parts = explode('@', $normalized, 2);
+
+        if (count($parts) !== 2 || $parts[1] === '') {
+            return null;
+        }
+
+        return $parts[1];
+    }
 }

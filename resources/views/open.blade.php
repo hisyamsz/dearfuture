@@ -4,11 +4,13 @@
 
 @section('content')
 @php
+    $isSampleView = (bool) ($isSample ?? true);
     $openerConfig = [
         'state' => $state,
         'theme' => $theme->value,
         'role' => $role,
         'deliverAtIso' => $deliverAtIso,
+        'lockedBundle' => $sealedBundle ?? null,
     ];
 
     $previewLinks = [
@@ -20,18 +22,20 @@
 @endphp
 
 <div class="max-w-3xl mx-auto" x-data="letterOpener(@js($openerConfig))">
-    {{-- Quiet sample state switcher for inspecting every arrival ritual state --}}
-    <div class="no-print mb-8 pb-4 border-b border-[#DFDFD7] flex flex-wrap items-center justify-between gap-3 text-xs text-[#6E6E66]">
-        <span>Preview letter states:</span>
-        <div class="flex flex-wrap gap-2">
-            @foreach ($previewLinks as $preview)
-                <a
-                    href="{{ $preview['url'] }}"
-                    class="px-2.5 py-1 rounded border no-underline transition-colors {{ $state === $preview['state'] ? 'border-[#081838] bg-[#081838] text-[#F6F6F5]' : 'border-[#C9C9BE] bg-[#FAF9F1] text-[#4C4B48] hover:border-[#081838]' }}"
-                >{{ $preview['label'] }}</a>
-            @endforeach
+    @if ($isSampleView)
+        {{-- Quiet sample state switcher for inspecting every arrival ritual state --}}
+        <div class="no-print mb-8 pb-4 border-b border-[#DFDFD7] flex flex-wrap items-center justify-between gap-3 text-xs text-[#6E6E66]">
+            <span>Preview letter states:</span>
+            <div class="flex flex-wrap gap-2">
+                @foreach ($previewLinks as $preview)
+                    <a
+                        href="{{ $preview['url'] }}"
+                        class="px-2.5 py-1 rounded border no-underline transition-colors {{ $state === $preview['state'] ? 'border-[#081838] bg-[#081838] text-[#F6F6F5]' : 'border-[#C9C9BE] bg-[#FAF9F1] text-[#4C4B48] hover:border-[#081838]' }}"
+                    >{{ $preview['label'] }}</a>
+                @endforeach
+            </div>
         </div>
-    </div>
+    @endif
 
     <div x-show="deleted" x-cloak class="rounded-xl bg-[#FAF9F1] border border-[#DDD9C8] p-10">
         <x-ui.empty-state
@@ -46,7 +50,7 @@
         <x-open.countdown-display mode="countdown" />
     @elseif ($state === 'surprise')
         <x-open.countdown-display mode="surprise" />
-    @elseif ($isEligibleForUnlock && $sampleLetter)
+    @elseif ($isEligibleForUnlock && $isSampleView && ! empty($sampleLetter))
         <x-open.wax-seal-control :greeting="$greeting" :arrived-meta="$sampleLetter['arrivedMeta']" />
 
         @if ($state === 'secret_phrase')
@@ -101,6 +105,26 @@
                 />
             </div>
         </section>
+    @elseif ($isEligibleForUnlock && ! $isSampleView)
+        <x-open.wax-seal-control
+            :greeting="$greeting"
+            :arrived-meta="! empty($openedLetter) ? 'Arrived '.$openedLetter['arrivedDate'] : 'Your sealed letter is ready to open'"
+        />
+
+        @if ($state === 'secret_phrase')
+            <x-open.phrase-unlock-form :hint="$phraseHint" />
+        @endif
+
+        <x-open.opened-letter-view
+            :state="$state"
+            :themes="$themes"
+            :opened-letter="$openedLetter"
+            :sender-identity="$senderIdentity"
+            :can-delete="$canDelete"
+            :delete-url="$deleteUrl"
+            :preferences-url="$preferencesUrl"
+            :report-url="$reportUrl"
+        />
     @endif
 </div>
 @endsection

@@ -2,56 +2,91 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AccessLinkRole;
+use App\Enums\RecipientMode;
 use App\Http\Requests\UpdateRecipientEmailRequest;
 use App\Http\Requests\UpdateSenderEmailRequest;
-use App\Services\PreviewLetterStore;
+use App\Policies\LetterAccessPolicy;
+use App\Services\AccessLinkService;
+use App\Services\LetterLifecycleService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ManageLetterController extends Controller
 {
     public function __construct(
-        private readonly PreviewLetterStore $previewStore,
+        private readonly AccessLinkService $accessLinks,
+        private readonly LetterLifecycleService $lifecycle,
+        private readonly LetterAccessPolicy $policy,
     ) {}
 
-    public function show(Request $request, string $code): View
+    public function show(string $code): View
     {
-        $letter = $this->previewStore->findForManage(
-            code: $code,
-            modeOverride: $request->query('mode'),
-            surpriseOverride: $request->boolean('surprise'),
-        );
+        $link = $this->accessLinks->resolveValidLinkOrAbort($code, [AccessLinkRole::Manage], excludeSecretContent: true);
+        abort_unless($link->letter !== null && $this->policy->manage($link), 403);
 
-        return view('manage', ['letter' => $letter]);
+        return view('manage', [
+            'letter' => $this->lifecycle->buildManageViewData($link->letter, $code),
+        ]);
+    }
+
+    public function canceled(): View
+    {
+        return view('manage', [
+            'letter' => null,
+        ]);
     }
 
     public function updateRecipient(UpdateRecipientEmailRequest $request, string $code): RedirectResponse
     {
-        $recipientEmail = (string) $request->validated('recipient_email');
-        $this->previewStore->updateRecipientEmail($code, $recipientEmail);
+        $link = $this->accessLinks->resolveValidLinkOrAbort($code, [AccessLinkRole::Manage], excludeSecretContent: true);
+        abort_unless(
+            $link->letter !== null
+                && $this->policy->mutateScheduled($link)
+                && $link->letter->recipient_mode === RecipientMode::SomeoneElse,
+            403,
+        );
+
+        $rawEmail = (string) $request->validated('recipient_email');
+        $error = $this->lifecycle->updateRecipientEmail($link->letter, $rawEmail);
+
+        if ($error !== null) {
+            return back()->withInput()->withErrors(['recipient_email' => $error]);
+        }
 
         return back()->with(
             'status_notice',
-            'Recipient email updated. The sealed letter will arrive at '.$recipientEmail.'.'
+            'Recipient email updated. The sealed letter will arrive at '.strtolower(trim($rawEmail)).'.',
         );
     }
 
     public function updateSender(UpdateSenderEmailRequest $request, string $code): RedirectResponse
     {
-        $newSenderEmail = (string) $request->validated('new_sender_email');
+        $link = $this->accessLinks->resolveValidLinkOrAbort($code, [AccessLinkRole::Manage], excludeSecretContent: true);
+        abort_unless($link->letter !== null && $this->policy->mutateScheduled($link), 403);
+
+        $rawEmail = (string) $request->validated('new_sender_email');
+        $error = $this->lifecycle->requestSenderEmailChange($link->letter, $rawEmail);
+
+        if ($error !== null) {
+            return back()->withInput()->withErrors(['new_sender_email' => $error]);
+        }
 
         return back()->with(
             'status_notice',
-            'We sent a confirmation link to '.$newSenderEmail.'. Your current email stays active until you confirm the new one.'
+            'We sent a confirmation link to '.strtolower(trim($rawEmail)).'. Your current email stays active until you confirm the new one.',
         );
     }
 
     public function cancel(string $code): RedirectResponse
     {
-        $this->previewStore->delete($code);
+        $link = $this->accessLinks->resolveValidLinkOrAbort($code, [AccessLinkRole::Manage], excludeSecretContent: true);
+        abort_unless($link->letter !== null && $this->policy->mutateScheduled($link), 403);
 
-        return redirect()->route('manage', ['code' => $code])
+        $link->letter->delete();
+
+        return redirect()
+            ->route('manage.canceled')
             ->with('status_deleted', 'Your letter and all of its private links have been permanently deleted.');
     }
 }
