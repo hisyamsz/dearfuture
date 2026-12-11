@@ -1,0 +1,318 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* Self-hosted fonts (zero external font dependencies) */
+@font-face {
+    font-family: 'Pochaevsk';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/pochaevsk-400-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Actor';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/actor-400-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Caveat';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/caveat-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-mono-700-latin.woff2') format('woff2');
+}
+
+@theme {
+    --font-serif: 'Pochaevsk', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Actor', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-hand: 'Caveat', Georgia, cursive;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+    /* Still Sumi Ink Sheet world tokens */
+    --df-ground: #F4F3E7;
+    --df-rail: #F7F7ED;
+    --df-surface: #FAF9F1;
+    --df-ink-deep: #0B192F;
+    --df-ink-primary: #142238;
+    --df-ink-body: #4C4B48;
+    --df-ink-muted: #767676;
+    --df-ink-faint: #9B9B94;
+    --df-indigo: #081838;
+    --df-indigo-hover: #122852;
+    --df-rule: #E4E4DC;
+    --df-rule-strong: #C9C9BE;
+    --df-crimson: #8B292B;
+    --df-crimson-hover: #701E20;
+
+    /* Four letter paper themes */
+    --df-ivory-bg: #F6F5E6;
+    --df-ivory-border: #DDD9C8;
+    --df-ivory-ink: #1C2634;
+    --df-ivory-accent: #8B292B;
+
+    --df-midnight-bg: #243547;
+    --df-midnight-border: #8B8064;
+    --df-midnight-ink: #F2F4F4;
+    --df-midnight-muted: #9BA5B4;
+    --df-midnight-accent: #C7B27B;
+
+    --df-sage-bg: #D7DCCC;
+    --df-sage-border: #8F9B84;
+    --df-sage-ink: #293727;
+    --df-sage-accent: #6D7A4D;
+
+    --df-postcard-bg: #F1E5D1;
+    --df-postcard-border: #C5B69C;
+    --df-postcard-ink: #27271D;
+    --df-postcard-accent: #7D7262;
+
+    /* Measured first-viewport scaffold coordinates (1344x756 ratio) */
+    --r-paper-ground-x: 20.240%; --r-paper-ground-y: 1.850%; --r-paper-ground-w: 9.230%; --r-paper-ground-h: 12.170%;
+    --r-suminagashi-ink-x: 48.810%; --r-suminagashi-ink-y: 0.000%; --r-suminagashi-ink-w: 51.190%; --r-suminagashi-ink-h: 60.320%;
+    --r-left-rail-x: 0.000%; --r-left-rail-y: 0.000%; --r-left-rail-w: 10.490%; --r-left-rail-h: 100.000%;
+    --r-brand-emblem-x: 2.680%; --r-brand-emblem-y: 3.700%; --r-brand-emblem-w: 5.060%; --r-brand-emblem-h: 8.990%;
+    --r-brand-wordmark-x: 1.190%; --r-brand-wordmark-y: 12.960%; --r-brand-wordmark-w: 8.040%; --r-brand-wordmark-h: 2.650%;
+    --r-nav-home-x: 1.190%; --r-nav-home-y: 20.900%; --r-nav-home-w: 8.040%; --r-nav-home-h: 3.700%;
+    --r-nav-write-x: 1.190%; --r-nav-write-y: 25.930%; --r-nav-write-w: 8.480%; --r-nav-write-h: 3.700%;
+    --r-nav-how-x: 1.190%; --r-nav-how-y: 30.950%; --r-nav-how-w: 8.480%; --r-nav-how-h: 3.700%;
+    --r-nav-privacy-x: 1.190%; --r-nav-privacy-y: 35.980%; --r-nav-privacy-w: 8.040%; --r-nav-privacy-h: 3.700%;
+    --r-rail-footer-note-x: 1.040%; --r-rail-footer-note-y: 89.150%; --r-rail-footer-note-w: 8.330%; --r-rail-footer-note-h: 6.880%;
+    --r-hero-headline-x: 14.430%; --r-hero-headline-y: 19.840%; --r-hero-headline-w: 43.300%; --r-hero-headline-h: 15.610%;
+    --r-hero-subcopy-x: 14.430%; --r-hero-subcopy-y: 36.510%; --r-hero-subcopy-w: 34.380%; --r-hero-subcopy-h: 6.880%;
+    --r-cta-write-x: 14.730%; --r-cta-write-y: 46.300%; --r-cta-write-w: 10.270%; --r-cta-write-h: 6.080%;
+    --r-cta-sample-x: 25.970%; --r-cta-sample-y: 46.300%; --r-cta-sample-w: 14.290%; --r-cta-sample-h: 6.080%;
+    --r-card-midnight-x: 14.730%; --r-card-midnight-y: 61.110%; --r-card-midnight-w: 19.350%; --r-card-midnight-h: 26.190%;
+    --r-card-ivory-x: 35.190%; --r-card-ivory-y: 61.110%; --r-card-ivory-w: 19.350%; --r-card-ivory-h: 26.190%;
+    --r-wax-seal-crimson-x: 42.780%; --r-wax-seal-crimson-y: 63.890%; --r-wax-seal-crimson-w: 4.170%; --r-wax-seal-crimson-h: 7.410%;
+    --r-card-sage-x: 55.650%; --r-card-sage-y: 61.110%; --r-card-sage-w: 19.350%; --r-card-sage-h: 26.190%;
+    --r-sage-botanical-frame-x: 55.800%; --r-sage-botanical-frame-y: 61.380%; --r-sage-botanical-frame-w: 19.050%; --r-sage-botanical-frame-h: 25.660%;
+    --r-wax-seal-olive-x: 63.240%; --r-wax-seal-olive-y: 63.890%; --r-wax-seal-olive-w: 4.170%; --r-wax-seal-olive-h: 7.410%;
+    --r-card-postcard-x: 76.120%; --r-card-postcard-y: 61.110%; --r-card-postcard-w: 19.350%; --r-card-postcard-h: 26.190%;
+    --r-postcard-stamp-x: 87.430%; --r-postcard-stamp-y: 63.760%; --r-postcard-stamp-w: 6.990%; --r-postcard-stamp-h: 7.410%;
+    --r-bottom-rule-x: 14.730%; --r-bottom-rule-y: 90.480%; --r-bottom-rule-w: 80.650%; --r-bottom-rule-h: 0.790%;
+    --r-journey-strip-x: 41.070%; --r-journey-strip-y: 93.390%; --r-journey-strip-w: 27.980%; --r-journey-strip-h: 3.970%;
+}
+
+/* Browser surfaces themed to the Still Sumi Ink Sheet world */
+::selection {
+    background-color: rgba(11, 25, 47, 0.16);
+    color: var(--df-ink-deep);
+}
+
+html {
+    background-color: var(--df-ground);
+    color: var(--df-ink-deep);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    background-color: var(--df-ground);
+    background-image: url('/assets/plates/paper-ground.png');
+    background-repeat: repeat;
+    background-size: 360px auto;
+    color: var(--df-ink-deep);
+    caret-color: var(--df-crimson);
+    margin: 0;
+}
+
+a {
+    text-underline-offset: 0.22em;
+}
+
+:focus-visible {
+    outline: 2px solid var(--df-indigo);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+::-webkit-scrollbar-track {
+    background: var(--df-ground);
+}
+::-webkit-scrollbar-thumb {
+    background: #C9C9BE;
+    border-radius: 999px;
+    border: 2px solid var(--df-ground);
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #9B9B94;
+}
+
+/* Flagship desktop two-column shell: sticky archival left rail (10.49%) + continuous right basin */
+.df-home-desktop-shell {
+    display: grid;
+    grid-template-columns: 10.49% 89.51%;
+    min-height: 100vh;
+}
+
+.df-home-rail-track {
+    background-color: rgba(247, 247, 237, 0.94);
+    border-right: 1px solid var(--df-rule);
+    position: relative;
+    z-index: 20;
+}
+
+.df-home-rail-sticky {
+    position: sticky;
+    top: 0;
+    height: min(100vh, 56.25vw);
+    width: 100%;
+    container-type: inline-size;
+}
+
+/* Flagship first-viewport right basin locked to exact comp proportions */
+.df-hero-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1203 / 756;
+    overflow: hidden;
+    container-type: inline-size;
+    background-color: var(--df-ground);
+    background-image: url('/assets/plates/paper-ground.png');
+    background-repeat: repeat;
+    background-size: 360px auto;
+}
+
+.df-hero-plate-ink {
+    position: absolute;
+    left: 42.81%;
+    top: 0%;
+    width: 57.19%;
+    height: 60.8%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+.df-paper-card {
+    position: absolute;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(15, 24, 38, 0.08), 0 1px 3px rgba(15, 24, 38, 0.05);
+    transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 360ms cubic-bezier(0.16, 1, 0.3, 1);
+    text-align: center;
+    overflow: hidden;
+}
+
+.df-paper-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(15, 24, 38, 0.13), 0 3px 6px rgba(15, 24, 38, 0.07);
+}
+
+/* Pure CSS concave inverted-arc gold corner brackets for Midnight Ink stationery card */
+.df-midnight-corner {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background-color: #243547;
+    border-color: rgba(196, 178, 132, 0.62);
+    border-style: solid;
+    pointer-events: none;
+}
+
+.df-mobile-hero {
+    display: none;
+}
+
+@media (max-width: 960px) {
+    .df-home-desktop-shell {
+        display: block;
+    }
+    .df-home-rail-track {
+        display: none;
+    }
+    .df-hero-stage {
+        display: none;
+    }
+    .df-mobile-hero {
+        display: block;
+    }
+}
+
+/* Shared inner page layout (left rail + wide calm reading basin) */
+.df-app-shell {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    min-height: 100vh;
+}
+
+@media (max-width: 960px) {
+    .df-app-shell {
+        display: block;
+    }
+}
+
+/* Wax seal opening animation states */
+@keyframes df-seal-break {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; }
+    35% { transform: scale(1.08) rotate(-4deg); opacity: 1; }
+    100% { transform: scale(1.32) rotate(12deg); opacity: 0; filter: blur(6px); }
+}
+
+.df-seal-breaking {
+    animation: df-seal-break 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Print / Save as PDF clean letter styling */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        background-image: none !important;
+    }
+    .df-letter-sheet {
+        box-shadow: none !important;
+        border: 1px solid #d4d0c5 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
